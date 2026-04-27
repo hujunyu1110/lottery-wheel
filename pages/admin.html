@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>抽奖后台管理</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* 颜色对照表样式 */
+        .color-table {
+            margin: 20px 0;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 10px;
+        }
+
+        .color-table h4 {
+            margin-bottom: 12px;
+            color: #333;
+            font-size: 16px;
+        }
+
+        .color-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .color-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            background: #fff;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid #eee;
+        }
+
+        .color-block {
+            width: 18px;
+            height: 18px;
+            border-radius: 3px;
+            border: 1px solid #ccc;
+        }
+    </style>
+</head>
+<body class="admin-body">
+<div class="admin-box">
+    <h2 class="admin-title">⚙️ 奖品配置管理</h2>
+
+    <!-- 常用颜色对照表 -->
+    <div class="color-table">
+        <h4>🎨 转盘常用颜色（点击复制色值）</h4>
+        <div class="color-list">
+            <div class="color-item">
+                <div class="color-block" style="background:#ffeaae"></div>
+                #ffeaae 金黄
+            </div>
+            <div class="color-item">
+                <div class="color-block" style="background:#d1ffb4"></div>
+                #d1ffb4 浅绿
+            </div>
+            <div class="color-item">
+                <div class="color-block" style="background:#b4fffd"></div>
+                #b4fffd 浅青
+            </div>
+            <div class="color-item">
+                <div class="color-block" style="background:#ffd1b4"></div>
+                #ffd1b4 浅橙
+            </div>
+            <div class="color-item">
+                <div class="color-block" style="background:#ffc8dd"></div>
+                #ffc8dd 浅粉
+            </div>
+            <div class="color-item">
+                <div class="color-block" style="background:#e0c3fc"></div>
+                #e0c3fc 浅紫
+            </div>
+            <div class="color-item">
+                <div class="color-block" style="background:#ffffff"></div>
+                #ffffff 白色
+            </div>
+            <div class="color-item">
+                <div class="color-block" style="background:#fef08a"></div>
+                #fef08a 亮黄
+            </div>
+            <div class="color-item">
+                <div class="color-block" style="background:#86efac"></div>
+                #86efac 草绿
+            </div>
+            <div class="color-item">
+                <div class="color-block" style="background:#7dd3fc"></div>
+                #7dd3fc 天蓝
+            </div>
+            <div class="color-item">
+                <div class="color-block" style="background:#fca5a5"></div>
+                #fca5a5 浅红
+            </div>
+            <div class="color-item">
+                <div class="color-block" style="background:#fcd34d"></div>
+                #fcd34d 橘黄
+            </div>
+        </div>
+    </div>
+
+    <div id="prizeList"></div>
+    <button class="save-btn" onclick="savePrizes()">保存配置</button>
+</div>
+
+<script>
+    let prizes = [];
+
+    // 一键复制色值功能
+    document.querySelectorAll('.color-item').forEach(item => {
+        item.style.cursor = 'copy';
+        item.onclick = function () {
+            const color = this.querySelector('.color-block').style.backgroundColor;
+            // 简易转hex / 直接复制展示文本里色值
+            const txt = this.innerText.trim();
+            const hex = txt.match(/#[0-9a-fA-F]{6}/)[0];
+            navigator.clipboard.writeText(hex);
+            alert(`已复制：${hex}`);
+        }
+    });
+
+    // 加载全部奖品（含0库存）
+    async function loadPrizes() {
+        const res = await fetch('/api/admin/prizes');
+        prizes = await res.json();
+        renderList();
+    }
+
+    // 渲染表单
+    function renderList() {
+        const html = prizes.map((p, i) => `
+        <div class="prize-item">
+          <input name="name" value="${p.name}" placeholder="奖品名称">
+          <input name="count" type="number" value="${p.count}" placeholder="库存数量">
+          <input name="weight" type="number" value="${p.weight}" placeholder="权重">
+          <input name="color" value="${p.color}" placeholder="颜色#">
+        </div>
+      `).join('');
+        document.getElementById('prizeList').innerHTML = html;
+    }
+
+    // 保存配置
+    async function savePrizes() {
+        const items = document.querySelectorAll('.prize-item');
+        const newPrizes = Array.from(items).map(item => ({
+            name: item.querySelector('[name="name"]').value,
+            count: Number(item.querySelector('[name="count"]').value),
+            weight: Number(item.querySelector('[name="weight"]').value),
+            color: item.querySelector('[name="color"]').value.trim()
+        }));
+
+        await fetch('/api/prizes', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(newPrizes)
+        });
+
+        alert('保存成功！');
+        loadPrizes();
+    }
+
+    loadPrizes();
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Microsoft YaHei", sans-serif;
+}
+.admin-body {
+    background: #f5f6fa;
+}
+.admin-box {
+    background: white;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 4px 30px rgba(0,0,0,0.08);
+    max-width: 720px;
+    width: 95%;
+    margin: 40px auto;
+}
+.admin-title {
+    font-size: 26px;
+    color: #222;
+    margin-bottom: 25px;
+    text-align: center;
+}
+.prize-item {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.prize-item input {
+    padding: 10px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: 0.2s;
+}
+.prize-item input:focus {
+    border-color: #ff6b6b;
+    outline: none;
+}
+.prize-item input[name="name"] { width: 130px; }
+.prize-item input[name="count"] { width: 85px; }
+.prize-item input[name="weight"] { width: 85px; }
+.prize-item input[name="color"] { width: 95px; }
+.save-btn {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #2ed573, #27ae60);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: 0.3s;
+}
+.save-btn:hover {
+    opacity: 0.92;
+}

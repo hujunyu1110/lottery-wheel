@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>抽奖记录</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body{background:#f5f6fa;}
+        .log-box{
+            max-width:720px;
+            margin:40px auto;
+            padding:30px;
+            background:#fff;
+            border-radius:16px;
+            box-shadow:0 4px 30px rgba(0,0,0,0.08);
+        }
+        .top-bar{
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-bottom:20px;
+        }
+        h2{color:#222;}
+        .btn-back{
+            padding:8px 16px;
+            background:#7dd3fc;
+            border:none;
+            border-radius:6px;
+            color:#fff;
+            cursor:pointer;
+        }
+        .btn-clear{
+            padding:8px 16px;
+            background:#fca5a5;
+            border:none;
+            border-radius:6px;
+            color:#fff;
+            cursor:pointer;
+            margin-left:10px;
+        }
+        table{
+            width:100%;
+            border-collapse:collapse;
+        }
+        th,td{
+            border:1px solid #eee;
+            padding:12px;
+            text-align:center;
+        }
+        th{background:#f8f9fa;}
+        .empty{
+            text-align:center;
+            padding:40px;
+            color:#999;
+        }
+    </style>
+</head>
+<body>
+<div class="log-box">
+    <div class="top-bar">
+        <h2>📜 抽奖记录</h2>
+        <div>
+            <button class="btn-back" onclick="location.href='/admin'">返回后台</button>
+            <button class="btn-clear" onclick="clearAllLog()">清空记录</button>
+        </div>
+    </div>
+    <div id="logWrap"></div>
+</div>
+
+<script>
+    // 加载记录
+    async function loadLog() {
+        const res = await fetch('/api/log');
+        const list = await res.json();
+        const wrap = document.getElementById('logWrap');
+
+        if(list.length === 0){
+            wrap.innerHTML = '<div class="empty">暂无抽奖记录</div>';
+            return;
+        }
+
+        let html = `
+      <table>
+        <tr>
+          <th>序号</th>
+          <th>中奖奖品</th>
+          <th>抽奖时间</th>
+        </tr>
+      `;
+        list.reverse().forEach((item,idx)=>{
+            html += `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${item.prize}</td>
+          <td>${item.time}</td>
+        </tr>
+        `;
+        });
+        html += '</table>';
+        wrap.innerHTML = html;
+    }
+
+    // 清空记录
+    async function clearAllLog(){
+        if(!confirm('确定要清空全部抽奖记录吗？'))return;
+        await fetch('/api/clearLog',{method:'POST'});
+        loadLog();
+    }
+
+    loadLog();
+</script>
+</body>
+</html>

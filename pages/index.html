@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幸运大转盘</title>
+    <link rel="stylesheet" href="style.css"/>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            min-height: 100vh;
+            font-family: "Microsoft YaHei", sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+
+        .title {
+            font-size: 38px;
+            color: #fff;
+            letter-spacing: 4px;
+            text-shadow: 0 3px 15px rgba(180, 60, 20, 0.35);
+            margin-bottom: 35px;
+        }
+
+        .wheel-box {
+            position: relative;
+            width: 340px;
+            height: 340px;
+            margin: 0 auto;
+        }
+
+        /* 顶部固定指针 精致美化 */
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 38px solid #e53e3e;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
+            z-index: 10;
+        }
+
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 0 0 10px #ffd166, 0 0 30px rgba(255, 180, 60, 0.45);
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            background: #fff;
+        }
+
+        .draw-btn {
+            margin-top: 35px;
+            padding: 16px 55px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5253);
+            color: #fff;
+            box-shadow: 0 6px 20px rgba(238, 82, 83, 0.35);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .draw-btn:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 8px 25px rgba(238, 82, 83, 0.45);
+        }
+
+        .draw-btn:disabled {
+            background: #b8b8b8;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .result {
+            margin-top: 25px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            min-height: 30px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1 class="title">幸运大转盘</h1>
+    <div class="wheel-box">
+        <div class="pointer"></div>
+        <canvas id="wheel"></canvas>
+    </div>
+    <button class="draw-btn" id="drawBtn">开始抽奖</button>
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const drawBtn = document.getElementById("drawBtn");
+    const result = document.getElementById("result");
+    const wheel = document.getElementById("wheel");
+
+    let prizeList = [];
+    let isRotating = false;
+
+    // 高清画布修复模糊
+    const dpr = window.devicePixelRatio || 1;
+    const size = 340;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    canvas.style.width = size + "px";
+    canvas.style.height = size + "px";
+    ctx.scale(dpr, dpr);
+
+    // 获取有效奖品
+    async function getPrizes() {
+        const res = await fetch("/api/prizes");
+        prizeList = await res.json();
+        drawWheel();
+    }
+
+    // 绘制美化转盘 + 12点起始 + 权重扇形 + 竖排文字
+    function drawWheel() {
+        ctx.clearRect(0, 0, size, size);
+        const radius = size / 2;
+        ctx.translate(radius, radius);
+
+        const totalWeight = prizeList.reduce((s, item) => s + item.weight, 0);
+        let startAngle = -Math.PI / 2;
+
+        prizeList.forEach(item => {
+            const range = (item.weight / totalWeight) * 2 * Math.PI;
+            const endAngle = startAngle + range;
+
+            // 扇形底色
+            ctx.beginPath();
+            ctx.fillStyle = item.color;
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, radius - 12, startAngle, endAngle);
+            ctx.closePath();
+            ctx.fill();
+
+            // 精致白色分割线
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(
+                Math.cos(startAngle) * (radius - 12),
+                Math.sin(startAngle) * (radius - 12)
+            );
+            ctx.stroke();
+
+            // 竖排径向文字 高清锐利
+            const midAngle = startAngle + range / 2;
+            const textDis = radius - 45;
+            const chars = item.name.split("");
+            const lineHeight = 18;
+
+            ctx.save();
+            ctx.translate(Math.cos(midAngle) * textDis, Math.sin(midAngle) * textDis);
+            ctx.rotate(midAngle + Math.PI / 2);
+            ctx.fillStyle = "#1a1a1a";
+            ctx.font = "bold 16px Microsoft YaHei";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            chars.forEach((char, idx) => {
+                ctx.fillText(char, 0, idx * lineHeight - (chars.length - 1) * lineHeight / 2);
+            });
+            ctx.restore();
+
+            startAngle = endAngle;
+        });
+
+        // 内圈白色遮边 层次感
+        ctx.beginPath();
+        ctx.fillStyle = "#fff";
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(-radius, -radius);
+    }
+
+    // 精准角度计算 指针12点完美对应中奖
+    drawBtn.onclick = async function () {
+        if (isRotating) return;
+        isRotating = true;
+        drawBtn.disabled = true;
+        result.innerText = "抽奖中...";
+
+        try {
+            const res = await fetch("/api/draw", {method: "POST"});
+            const data = await res.json();
+            if (!data.success) {
+                result.innerText = data.msg;
+                resetBtn();
+                return;
+            }
+
+            await getPrizes();
+            const totalWeight = prizeList.reduce((s, i) => s + i.weight, 0);
+            const winItem = data.prize;
+            let curSum = 0;
+            let targetAngle = 0;
+
+            for (const item of prizeList) {
+                const angle = (item.weight / totalWeight) * 360;
+                if (item.name === winItem.name) {
+                    targetAngle = curSum + angle / 2;
+                    break;
+                }
+                curSum += angle;
+            }
+
+            // 重置动画
+            wheel.style.transition = "none";
+            wheel.style.transform = "rotate(0deg)";
+            wheel.offsetHeight;
+
+            // 顺滑旋转 + 精准定位
+            wheel.style.transition = "transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)";
+            wheel.style.transform = `rotate(${360 * 5 - targetAngle}deg)`;
+
+            setTimeout(() => {
+                result.innerHTML = `🎊 恭喜抽中：<strong>${winItem.name}</strong>`;
+                resetBtn();
+            }, 4000);
+
+        } catch (e) {
+            result.innerText = "抽奖异常，请重试";
+            resetBtn();
+        }
+    };
+
+    function resetBtn() {
+        isRotating = false;
+        drawBtn.disabled = false;
+    }
+
+    // 初始化
+    getPrizes();
+</script>
+</body>
+</html>
